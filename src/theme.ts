@@ -1,7 +1,10 @@
 export const WIDTH = 1080;
 export const HEIGHT = 1080;
-export const FPS = 30;
-export const TOTAL_FRAMES = 810; // 27 seconds (< 30s)
+export const FPS = 60;
+export const DURATION_SECONDS = 27; // < 30s
+export const TOTAL_FRAMES = DURATION_SECONDS * FPS; // 1620 frames @ 60fps
+
+export const sec = (seconds: number): number => Math.round(seconds * FPS);
 
 export const FONT_SERIF =
   '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "PingFang SC", Georgia, serif';
@@ -72,8 +75,8 @@ export const CLOSEUP_SHOTS: CloseupShot[] = [
   {
     index: 0,
     id: "guilin",
-    start: 165,
-    end: 270,
+    start: sec(5.5),
+    end: sec(9.0),
     scale: 1.62,
     tx: 250,
     ty: -68,
@@ -83,13 +86,13 @@ export const CLOSEUP_SHOTS: CloseupShot[] = [
     color: COLORS.tabGreen,
     badgeLeft: 66,
     badgeTop: 60,
-    standeePopFrame: 174,
+    standeePopFrame: sec(5.8),
   },
   {
     index: 1,
     id: "greatwall",
-    start: 270,
-    end: 375,
+    start: sec(9.0),
+    end: sec(12.5),
     scale: 1.62,
     tx: 120,
     ty: -56,
@@ -99,13 +102,13 @@ export const CLOSEUP_SHOTS: CloseupShot[] = [
     color: COLORS.tabAmber,
     badgeLeft: 538,
     badgeTop: 60,
-    standeePopFrame: 279,
+    standeePopFrame: sec(9.3),
   },
   {
     index: 2,
     id: "westlake",
-    start: 375,
-    end: 480,
+    start: sec(12.5),
+    end: sec(16.0),
     scale: 1.66,
     tx: 0,
     ty: -82,
@@ -115,13 +118,13 @@ export const CLOSEUP_SHOTS: CloseupShot[] = [
     color: COLORS.tabRed,
     badgeLeft: 300,
     badgeTop: 56,
-    standeePopFrame: 384,
+    standeePopFrame: sec(12.8),
   },
   {
     index: 3,
     id: "jiangnan",
-    start: 480,
-    end: 585,
+    start: sec(16.0),
+    end: sec(19.5),
     scale: 1.62,
     tx: -145,
     ty: -64,
@@ -131,13 +134,13 @@ export const CLOSEUP_SHOTS: CloseupShot[] = [
     color: COLORS.tabBlue,
     badgeLeft: 66,
     badgeTop: 60,
-    standeePopFrame: 489,
+    standeePopFrame: sec(16.3),
   },
   {
     index: 4,
     id: "snowpeak",
-    start: 585,
-    end: 690,
+    start: sec(19.5),
+    end: sec(23.0),
     scale: 1.62,
     tx: -255,
     ty: -72,
@@ -147,7 +150,7 @@ export const CLOSEUP_SHOTS: CloseupShot[] = [
     color: COLORS.tabPlum,
     badgeLeft: 538,
     badgeTop: 60,
-    standeePopFrame: 594,
+    standeePopFrame: sec(19.8),
   },
 ];
 
@@ -158,23 +161,23 @@ export interface SubtitleCue {
 }
 
 export const SUBTITLES: SubtitleCue[] = [
-  { start: 6, end: 76, text: "翻开一卷立体山河" },
-  { start: 86, end: 160, text: "五重东方胜景，逐一近览" },
-  { start: 170, end: 264, text: "桂林山水：喀斯特峰林叠翠，漓江如画" },
-  { start: 275, end: 369, text: "万里长城：巨龙盘踞群山，尽显千年气魄" },
-  { start: 380, end: 474, text: "西湖断桥：一桥飞架碧波，尽藏江南诗意" },
-  { start: 485, end: 579, text: "江南水乡：白墙黛瓦枕水，白鹤翩跹入画" },
-  { start: 590, end: 684, text: "雪域圣山：日照金山映星海，此生必赴秘境" },
-  { start: 696, end: 804, text: "山河无恙，人间值得 · 大美中国" },
+  { start: sec(0.2), end: sec(2.5), text: "翻开一卷立体山河" },
+  { start: sec(2.8), end: sec(5.3), text: "五重东方胜景，逐一近览" },
+  { start: sec(5.65), end: sec(8.8), text: "桂林山水：喀斯特峰林叠翠，漓江如画" },
+  { start: sec(9.15), end: sec(12.3), text: "万里长城：巨龙盘踞群山，尽显千年气魄" },
+  { start: sec(12.65), end: sec(15.8), text: "西湖断桥：一桥飞架碧波，尽藏江南诗意" },
+  { start: sec(16.15), end: sec(19.3), text: "江南水乡：白墙黛瓦枕水，白鹤翩跹入画" },
+  { start: sec(19.65), end: sec(22.8), text: "雪域圣山：日照金山映星海，此生必赴秘境" },
+  { start: sec(23.2), end: sec(26.8), text: "山河无恙，人间值得 · 大美中国" },
 ];
 
 export const TIMELINE = {
-  bookOpenStart: 78,
-  backdropRevealStart: 92,
-  wavesPopStart: 112,
-  tabsPopStart: 108,
-  screenPopStart: 118,
-  screenArtStart: 132,
-  finaleStart: 690,
-  sealStampFrame: 722,
+  bookOpenStart: sec(2.6),
+  backdropRevealStart: sec(3.05),
+  wavesPopStart: sec(3.7),
+  tabsPopStart: sec(3.6),
+  screenPopStart: sec(3.9),
+  screenArtStart: sec(4.35),
+  finaleStart: sec(23.0),
+  sealStampFrame: sec(24.0),
 };

@@ -1,29 +1,31 @@
 import React from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { COLORS, TOTAL_FRAMES } from "../theme";
 
 export const WoodTableBackdrop: React.FC = () => {
   const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const tSec = frame / fps;
 
   // Gentle breathing spotlight intensity
   const glowPulse = interpolate(
-    Math.sin(frame * 0.04),
+    Math.sin(tSec * 1.15),
     [-1, 1],
-    [0.92, 1.06]
+    [0.94, 1.05]
   );
 
-  // Subtle golden dust motes floating in the spotlight
+  // Subtle golden dust motes floating smoothly at 60fps
   const motes = Array.from({ length: 18 }, (_, i) => {
     const seed = i * 73.13;
     const baseX = ((seed * 19) % 86) + 7;
     const baseY = ((seed * 31) % 76) + 8;
-    const speedY = 0.08 + (i % 4) * 0.035;
-    const driftX = Math.sin(frame * 0.025 + seed) * 14;
-    const y = (baseY - (frame * speedY) % 80 + 80) % 80 + 5;
+    const speedY = 2.2 + (i % 4) * 1.0;
+    const driftX = Math.sin(tSec * 0.75 + seed) * 14;
+    const y = (baseY - (tSec * speedY) % 80 + 80) % 80 + 5;
     const size = 2.5 + (i % 3) * 1.4;
     const opacity =
-      interpolate(Math.sin(frame * 0.06 + seed), [-1, 1], [0.1, 0.45]) *
-      interpolate(frame, [0, 30, TOTAL_FRAMES - 30, TOTAL_FRAMES], [0, 1, 1, 0.4], {
+      interpolate(Math.sin(tSec * 1.8 + seed), [-1, 1], [0.1, 0.45]) *
+      interpolate(frame, [0, fps, TOTAL_FRAMES - fps, TOTAL_FRAMES], [0, 1, 1, 0.4], {
         extrapolateLeft: "clamp",
         extrapolateRight: "clamp",
       });

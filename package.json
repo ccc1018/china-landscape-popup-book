@@ -7,7 +7,7 @@
     "dev": "remotion studio",
     "build": "remotion bundle",
     "render": "remotion render ChinaLandscapePopup out/china-landscape-popup.mp4",
-    "still": "remotion still ChinaLandscapePopup out/preview.png --frame=520",
+    "still": "remotion still ChinaLandscapePopup out/preview.png --frame=870",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

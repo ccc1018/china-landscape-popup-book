@@ -1,6 +1,6 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { COLORS, TIMELINE } from "../theme";
+import { COLORS, sec, TIMELINE } from "../theme";
 
 interface LandscapeBackdropProps {
   /** 0 = folded down, 1 = fully upright */
@@ -12,6 +12,7 @@ export const LandscapeBackdrop: React.FC<LandscapeBackdropProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const tSec = frame / fps;
 
   // Back wall rises as book opens
   const wallRotateX = interpolate(openProgress, [0, 1], [-90, 0]);
@@ -22,30 +23,30 @@ export const LandscapeBackdrop: React.FC<LandscapeBackdropProps> = ({
 
   // Layered parallax / pop-up reveals inside the back page
   const moonPop = spring({
-    frame: frame - (TIMELINE.backdropRevealStart + 18),
+    frame: frame - (TIMELINE.backdropRevealStart + sec(0.5)),
     fps,
-    config: { damping: 14, stiffness: 110 },
+    config: { damping: 18, stiffness: 100 },
   });
 
   const peaksPop = spring({
-    frame: frame - (TIMELINE.backdropRevealStart + 10),
+    frame: frame - (TIMELINE.backdropRevealStart + sec(0.25)),
     fps,
-    config: { damping: 15, stiffness: 100 },
+    config: { damping: 18, stiffness: 95 },
   });
 
   const pavilionPop = spring({
-    frame: frame - (TIMELINE.backdropRevealStart + 28),
+    frame: frame - (TIMELINE.backdropRevealStart + sec(0.8)),
     fps,
-    config: { damping: 13, stiffness: 120 },
+    config: { damping: 16, stiffness: 110 },
   });
 
-  // Gentle living motion: drifting clouds, swaying lantern beam, shimmering moon reflection
-  const cloudDrift1 = Math.sin(frame * 0.018) * 18;
-  const cloudDrift2 = Math.cos(frame * 0.014 + 1.2) * 22;
-  const beamAngle = Math.sin(frame * 0.032) * 7 - 4;
+  // Gentle silky 60fps living motion: drifting clouds, swaying lantern beam, shimmering moon reflection
+  const cloudDrift1 = Math.sin(tSec * 0.55) * 18;
+  const cloudDrift2 = Math.cos(tSec * 0.42 + 1.2) * 22;
+  const beamAngle = Math.sin(tSec * 0.95) * 7 - 4;
   const beamOpacity = interpolate(
     frame,
-    [TIMELINE.backdropRevealStart + 36, TIMELINE.backdropRevealStart + 64],
+    [TIMELINE.backdropRevealStart + sec(1.0), TIMELINE.backdropRevealStart + sec(1.9)],
     [0, 0.55],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
@@ -54,9 +55,9 @@ export const LandscapeBackdrop: React.FC<LandscapeBackdropProps> = ({
   const wavePop = spring({
     frame: frame - TIMELINE.wavesPopStart,
     fps,
-    config: { damping: 14, stiffness: 120 },
+    config: { damping: 16, stiffness: 110 },
   });
-  const waveShift = Math.sin(frame * 0.045) * 6;
+  const waveShift = Math.sin(tSec * 1.35) * 6;
 
   return (
     <div
@@ -157,7 +158,7 @@ export const LandscapeBackdrop: React.FC<LandscapeBackdropProps> = ({
               cy={cy}
               r={r}
               fill="#f8eed4"
-              opacity={0.35 + 0.35 * Math.sin(frame * 0.07 + i)}
+              opacity={0.35 + 0.35 * Math.sin(tSec * 2.1 + i)}
             />
           ))}
 
@@ -275,7 +276,7 @@ export const LandscapeBackdrop: React.FC<LandscapeBackdropProps> = ({
           {/* Moon reflection ripples on water (directly echoing reference!) */}
           {Array.from({ length: 10 }, (_, i) => {
             const ry = 244 + i * 9;
-            const rw = 42 - i * 2.6 + Math.sin(frame * 0.08 + i * 1.1) * 4;
+            const rw = 42 - i * 2.6 + Math.sin(tSec * 2.4 + i * 1.1) * 4;
             return (
               <rect
                 key={i}

@@ -1,28 +1,34 @@
 import React from "react";
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { CLOSEUP_SHOTS, COLORS, FONT_SERIF } from "../theme";
+import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { CLOSEUP_SHOTS, COLORS, FONT_SERIF, sec } from "../theme";
 
 export const CloseupCallout: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
   const active = CLOSEUP_SHOTS.find(
-    (shot) => frame >= shot.start + 6 && frame <= shot.end - 4
+    (shot) => frame >= shot.start + sec(0.2) && frame <= shot.end - sec(0.15)
   );
   if (!active) {
     return null;
   }
 
   const enter = spring({
-    frame: frame - (active.start + 8),
+    frame: frame - (active.start + sec(0.25)),
     fps,
-    config: { damping: 14, stiffness: 140 },
+    config: { damping: 18, stiffness: 120 },
   });
 
-  const exit = interpolate(frame, [active.end - 14, active.end - 4], [1, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
+  const exit = interpolate(
+    frame,
+    [active.end - sec(0.45), active.end - sec(0.15)],
+    [1, 0],
+    {
+      easing: Easing.inOut(Easing.cubic),
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    }
+  );
 
   const opacity = Math.min(enter, exit);
   const translateY = interpolate(enter, [0, 1], [16, 0]);

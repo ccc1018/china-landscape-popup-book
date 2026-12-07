@@ -1,6 +1,6 @@
 # 山河立体志 · 大美中国 (China Landscape Pop-Up Book)
 
-A **1080×1080** (27 seconds, 30 fps) Chinese landscape promotional short video built with [Remotion](https://www.remotion.dev/), inspired by tactile 3D paper-craft pop-up book animations, featuring sequential close-up camera shots highlighting each scenic landmark.
+A **1080×1080** (27 seconds, 60 fps) Chinese landscape promotional short video built with [Remotion](https://www.remotion.dev/), inspired by tactile 3D paper-craft pop-up book animations, featuring silky-smooth 60 fps camera choreography and sequential close-up shots highlighting each scenic landmark.
 
 ## Visual Highlights
 

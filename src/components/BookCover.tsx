@@ -1,6 +1,6 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { BOOK_TABS, COLORS, FONT_SERIF } from "../theme";
+import { BOOK_TABS, COLORS, FONT_SERIF, sec } from "../theme";
 
 interface BookCoverProps {
   /** 0 = closed flat on table, 1 = fully opened (90deg upright) */
@@ -13,9 +13,9 @@ export const BookCover: React.FC<BookCoverProps> = ({ openProgress }) => {
 
   // Flanking cards appear smoothly at start, then fold away as book opens
   const sideEnter = spring({
-    frame: frame - 8,
+    frame: frame - sec(0.25),
     fps,
-    config: { damping: 16, stiffness: 120 },
+    config: { damping: 18, stiffness: 110 },
   });
   const sideExit = interpolate(openProgress, [0, 0.25], [1, 0], {
     extrapolateLeft: "clamp",
@@ -218,9 +218,9 @@ export const BookCover: React.FC<BookCoverProps> = ({ openProgress }) => {
             >
               {BOOK_TABS.map((tab, idx) => {
                 const tabEnter = spring({
-                  frame: frame - (16 + idx * 5),
+                  frame: frame - (sec(0.5) + idx * sec(0.14)),
                   fps,
-                  config: { damping: 14, stiffness: 150 },
+                  config: { damping: 16, stiffness: 130 },
                 });
                 return (
                   <div

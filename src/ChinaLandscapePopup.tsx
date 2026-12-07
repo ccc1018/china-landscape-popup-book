@@ -20,6 +20,7 @@ import {
   CLOSEUP_SHOTS,
   COLORS,
   FONT_SERIF,
+  sec,
   TIMELINE,
   TOTAL_FRAMES,
 } from "./theme";
@@ -30,32 +31,49 @@ interface CameraPose {
   ty: number;
 }
 
-const getCameraPose = (frame: number): CameraPose => {
-  const ease = Easing.inOut(Easing.cubic);
-  const transitionFrames = 22;
+const getCameraPose = (frame: number, fps: number): CameraPose => {
+  const ease = Easing.inOut(Easing.sin);
+  const transitionFrames = sec(0.95); // Silky 0.95s glide between viewpoints
+  const timeSec = frame / fps;
+
+  // Subtle organic gimbal breathing so camera never feels stiff or stepped
+  const breatheX = Math.sin(timeSec * 0.85) * 2.2;
+  const breatheY = Math.cos(timeSec * 0.65) * 1.6;
 
   // Wide establishing pose (closed book -> open book)
   if (frame < CLOSEUP_SHOTS[0].start) {
-    const scale = interpolate(frame, [0, 78, 130, 165], [0.98, 1.01, 1.0, 1.01], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    });
-    const ty = interpolate(frame, [0, 78, 130], [26, 20, -4], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    });
-    return { scale, tx: 0, ty };
+    const scale = interpolate(
+      frame,
+      [0, TIMELINE.bookOpenStart, sec(4.5), CLOSEUP_SHOTS[0].start],
+      [0.98, 1.01, 1.0, 1.02],
+      {
+        easing: ease,
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      }
+    );
+    const ty = interpolate(
+      frame,
+      [0, TIMELINE.bookOpenStart, sec(4.5)],
+      [26, 20, -4],
+      {
+        easing: ease,
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      }
+    );
+    return { scale, tx: breatheX * 0.4, ty: ty + breatheY * 0.4 };
   }
 
-  // 5 sequential close-up shots with smooth cubic pan/zoom + gentle cinematic push-in
+  // 5 sequential close-up shots with ultra-smooth sinusoidal glide + gentle dolly push
   for (let i = 0; i < CLOSEUP_SHOTS.length; i++) {
     const shot = CLOSEUP_SHOTS[i];
     if (frame >= shot.start && frame < shot.end) {
       const prev: CameraPose =
         i === 0
-          ? { scale: 1.01, tx: 0, ty: -4 }
+          ? { scale: 1.02, tx: 0, ty: -4 }
           : {
-              scale: CLOSEUP_SHOTS[i - 1].scale + 0.04,
+              scale: CLOSEUP_SHOTS[i - 1].scale + 0.045,
               tx: CLOSEUP_SHOTS[i - 1].tx,
               ty: CLOSEUP_SHOTS[i - 1].ty,
             };
@@ -65,55 +83,63 @@ const getCameraPose = (frame: number): CameraPose => {
         [shot.start, shot.start + transitionFrames],
         [0, 1],
         {
-          easing: ease,
+          easing: Easing.inOut(Easing.cubic),
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp",
         }
       );
 
-      // Gentle slow dolly-in while holding on the close-up subject
+      // Smooth continuous dolly-in across the entire shot (no velocity kink)
       const holdDrift = interpolate(
         frame,
-        [shot.start + transitionFrames, shot.end],
-        [0, 0.04],
-        { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+        [shot.start, shot.end],
+        [0, 0.045],
+        {
+          easing: Easing.inOut(Easing.sin),
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        }
       );
 
       return {
         scale: prev.scale + (shot.scale - prev.scale) * t + holdDrift,
-        tx: prev.tx + (shot.tx - prev.tx) * t,
-        ty: prev.ty + (shot.ty - prev.ty) * t,
+        tx: prev.tx + (shot.tx - prev.tx) * t + breatheX,
+        ty: prev.ty + (shot.ty - prev.ty) * t + breatheY,
       };
     }
   }
 
-  // Finale pull-back from shot 5 to full wide panoramic view
+  // Finale silky pull-back from shot 5 to full wide panoramic view
   const lastShot = CLOSEUP_SHOTS[CLOSEUP_SHOTS.length - 1];
   const pullBackT = interpolate(
     frame,
-    [TIMELINE.finaleStart, TIMELINE.finaleStart + 32],
+    [TIMELINE.finaleStart, TIMELINE.finaleStart + sec(1.35)],
     [0, 1],
     {
-      easing: ease,
+      easing: Easing.inOut(Easing.cubic),
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
     }
   );
   const endSettle = interpolate(
     frame,
-    [TIMELINE.finaleStart + 32, TOTAL_FRAMES],
+    [TIMELINE.finaleStart + sec(1.35), TOTAL_FRAMES],
     [0, -0.02],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+    {
+      easing: Easing.out(Easing.sin),
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    }
   );
 
   return {
     scale:
       lastShot.scale +
-      0.04 +
-      (1.0 - (lastShot.scale + 0.04)) * pullBackT +
+      0.045 +
+      (1.0 - (lastShot.scale + 0.045)) * pullBackT +
       endSettle,
-    tx: lastShot.tx * (1 - pullBackT),
-    ty: lastShot.ty * (1 - pullBackT),
+    tx: lastShot.tx * (1 - pullBackT) + breatheX * 0.4,
+    ty: lastShot.ty * (1 - pullBackT) + breatheY * 0.4,
   };
 };
 
@@ -121,19 +147,22 @@ export const ChinaLandscapePopup: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // Smooth spring for opening the pop-up book
+  // Silky spring for opening the pop-up book
   const openProgress = spring({
     frame: frame - TIMELINE.bookOpenStart,
     fps,
-    config: { damping: 18, stiffness: 68, mass: 1.05 },
+    config: { damping: 22, stiffness: 58, mass: 1.05 },
   });
 
-  const { scale: cameraScale, tx: cameraX, ty: cameraY } = getCameraPose(frame);
+  const { scale: cameraScale, tx: cameraX, ty: cameraY } = getCameraPose(
+    frame,
+    fps
+  );
 
-  // Subtle top editorial title badge visible in wide shots; fades out during close-ups so callout card owns top band
+  // Top editorial title smoothly fades out during close-ups
   const headerBaseOpacity = interpolate(
     frame,
-    [TIMELINE.bookOpenStart + 18, TIMELINE.bookOpenStart + 42],
+    [TIMELINE.bookOpenStart + sec(0.6), TIMELINE.bookOpenStart + sec(1.3)],
     [0, 1],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
@@ -141,45 +170,52 @@ export const ChinaLandscapePopup: React.FC = () => {
     frame,
     [
       CLOSEUP_SHOTS[0].start,
-      CLOSEUP_SHOTS[0].start + 14,
-      CLOSEUP_SHOTS[CLOSEUP_SHOTS.length - 1].end - 6,
-      CLOSEUP_SHOTS[CLOSEUP_SHOTS.length - 1].end + 14,
+      CLOSEUP_SHOTS[0].start + sec(0.45),
+      CLOSEUP_SHOTS[CLOSEUP_SHOTS.length - 1].end - sec(0.2),
+      CLOSEUP_SHOTS[CLOSEUP_SHOTS.length - 1].end + sec(0.55),
     ],
     [1, 0, 0, 1],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+    {
+      easing: Easing.inOut(Easing.sin),
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    }
   );
   const headerOpacity = headerBaseOpacity * closeupHeaderHide;
 
   // Finale warm golden light sweep across the book
   const sweepX = interpolate(
     frame,
-    [TIMELINE.finaleStart + 18, TIMELINE.finaleStart + 100],
+    [TIMELINE.finaleStart + sec(0.6), TIMELINE.finaleStart + sec(3.4)],
     [-400, 1480],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+    {
+      easing: Easing.inOut(Easing.sin),
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    }
   );
   const sweepOpacity = interpolate(
     frame,
     [
-      TIMELINE.finaleStart + 18,
-      TIMELINE.finaleStart + 45,
-      TIMELINE.finaleStart + 100,
+      TIMELINE.finaleStart + sec(0.6),
+      TIMELINE.finaleStart + sec(1.5),
+      TIMELINE.finaleStart + sec(3.4),
     ],
     [0, 0.28, 0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
-  const introFade = interpolate(frame, [0, 16], [0, 1], {
+  const introFade = interpolate(frame, [0, sec(0.5)], [0, 1], {
+    easing: Easing.out(Easing.cubic),
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  // Subtle theatrical vignette deepens slightly during close-ups to pull eye to subject
-  const closeupVignette = interpolate(
-    cameraScale,
-    [1.05, 1.6],
-    [0, 0.36],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
+  // Subtle theatrical vignette deepens smoothly during close-ups
+  const closeupVignette = interpolate(cameraScale, [1.05, 1.6], [0, 0.36], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
 
   return (
     <AbsoluteFill
@@ -192,13 +228,14 @@ export const ChinaLandscapePopup: React.FC = () => {
       {/* Warm spotlighted wooden tabletop */}
       <WoodTableBackdrop />
 
-      {/* Main 3D pop-up book stage with 5-stop close-up camera choreography */}
+      {/* Main 3D pop-up book stage with silky 60fps close-up camera choreography */}
       <div
         style={{
           position: "absolute",
           inset: 0,
-          transform: `scale(${cameraScale}) translate3d(${cameraX}px, ${cameraY}px, 0)`,
+          transform: `scale3d(${cameraScale}, ${cameraScale}, 1) translate3d(${cameraX}px, ${cameraY}px, 0)`,
           transformOrigin: "50% 50%",
+          willChange: "transform",
         }}
       >
         {/* Open book base (flat cream paper spread lying on the desk in perspective) */}

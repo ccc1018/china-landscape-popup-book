@@ -1,6 +1,6 @@
 import React from "react";
-import { interpolate, useCurrentFrame } from "remotion";
-import { COLORS, FONT_SERIF, SUBTITLES } from "../theme";
+import { Easing, interpolate, useCurrentFrame } from "remotion";
+import { COLORS, FONT_SERIF, sec, SUBTITLES } from "../theme";
 
 export const SubtitleStrip: React.FC = () => {
   const frame = useCurrentFrame();
@@ -12,15 +12,23 @@ export const SubtitleStrip: React.FC = () => {
 
   const fadeIn = interpolate(
     frame,
-    [activeCue.start, activeCue.start + 10],
+    [activeCue.start, activeCue.start + sec(0.32)],
     [0, 1],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+    {
+      easing: Easing.out(Easing.cubic),
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    }
   );
   const fadeOut = interpolate(
     frame,
-    [activeCue.end - 10, activeCue.end],
+    [activeCue.end - sec(0.32), activeCue.end],
     [1, 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+    {
+      easing: Easing.in(Easing.cubic),
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    }
   );
   const opacity = Math.min(fadeIn, fadeOut);
   const translateY = interpolate(fadeIn, [0, 1], [10, 0]);

@@ -1,6 +1,6 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { COLORS, FONT_SERIF, TIMELINE } from "../theme";
+import { COLORS, FONT_SERIF, sec, TIMELINE } from "../theme";
 
 interface PanelArtworkProps {
   season: "spring" | "summer" | "autumn" | "winter";
@@ -51,7 +51,7 @@ const PanelArtwork: React.FC<PanelArtworkProps> = ({
         {/* Li River */}
         <rect x="0" y="72" width="136" height="40" fill="#2c8480" />
         {/* Bamboo raft gliding */}
-        <g transform={`translate(${Math.sin(frame * 0.04) * 5}, 0)`}>
+        <g transform={`translate(${Math.sin(frame * 0.02) * 5}, 0)`}>
           <rect x="38" y="88" width="46" height="6" rx="3" fill="#d9a652" />
           <path d="M 48 88 Q 58 72 68 88 Z" fill="#f3ebd8" />
         </g>
@@ -238,14 +238,14 @@ export const FoldingScreen: React.FC = () => {
     >
       {PANELS.map((panel, idx) => {
         const artProgress = spring({
-          frame: frame - (TIMELINE.screenArtStart + idx * 7),
+          frame: frame - (TIMELINE.screenArtStart + idx * sec(0.2)),
           fps,
-          config: { damping: 16, stiffness: 135 },
+          config: { damping: 18, stiffness: 120 },
         });
         const tagPop = spring({
-          frame: frame - (TIMELINE.screenArtStart + idx * 7 + 4),
+          frame: frame - (TIMELINE.screenArtStart + idx * sec(0.2) + sec(0.12)),
           fps,
-          config: { damping: 13, stiffness: 150 },
+          config: { damping: 16, stiffness: 135 },
         });
 
         return (

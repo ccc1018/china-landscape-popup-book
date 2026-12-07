@@ -1,6 +1,6 @@
 import React from "react";
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { CLOSEUP_SHOTS, COLORS } from "../theme";
+import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { CLOSEUP_SHOTS, COLORS, sec } from "../theme";
 
 interface StandeeWrapperProps {
   shotIndex: number;
@@ -9,6 +9,7 @@ interface StandeeWrapperProps {
   shadowWidth: number;
   children: React.ReactNode;
   floatAmp?: number;
+  swayDeg?: number;
 }
 
 const StandeeWrapper: React.FC<StandeeWrapperProps> = ({
@@ -17,10 +18,12 @@ const StandeeWrapper: React.FC<StandeeWrapperProps> = ({
   top,
   shadowWidth,
   children,
-  floatAmp = 0,
+  floatAmp = 1.5,
+  swayDeg = 0,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const tSec = frame / fps;
 
   const shot = CLOSEUP_SHOTS[shotIndex];
   const popFrame = shot.standeePopFrame;
@@ -28,33 +31,36 @@ const StandeeWrapper: React.FC<StandeeWrapperProps> = ({
   const pop = spring({
     frame: frame - popFrame,
     fps,
-    config: { damping: 11, stiffness: 130 },
+    config: { damping: 14, stiffness: 115 },
   });
 
   if (frame < popFrame - 2) {
     return null;
   }
 
-  // Highlight glow when this standee is the star of the active close-up shot
-  const isFocused = frame >= shot.start && frame < shot.end;
-  const focusPulse = isFocused
-    ? interpolate(Math.sin((frame - shot.start) * 0.12), [-1, 1], [1.0, 1.07])
-    : 1;
-  const glowOpacity = isFocused
-    ? interpolate(
-        frame,
-        [shot.start + 10, shot.start + 24, shot.end - 12, shot.end],
-        [0, 0.72, 0.72, 0],
-        { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-      )
-    : 0;
+  // Smooth continuous 0 -> 1 -> 0 focus weight (zero snap!)
+  const ramp = sec(0.4);
+  const focusWeight = interpolate(
+    frame,
+    [shot.start, shot.start + ramp, shot.end - ramp, shot.end],
+    [0, 1, 1, 0],
+    {
+      easing: Easing.inOut(Easing.cubic),
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    }
+  );
+
+  const gentleBreath = 1 + focusWeight * (0.045 + Math.sin(tSec * 2.6) * 0.018);
+  const glowOpacity = 0.72 * focusWeight;
 
   const rotateX = interpolate(pop, [0, 1], [88, 0]);
   const opacity = interpolate(pop, [0, 0.2], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const floatY = floatAmp ? Math.sin(frame * 0.06 + shotIndex * 1.4) * floatAmp : 0;
+  const floatY = Math.sin(tSec * 2.1 + shotIndex * 1.4) * floatAmp * pop;
+  const sway = swayDeg ? Math.sin(tSec * 1.7 + shotIndex) * swayDeg * pop : 0;
 
   return (
     <div
@@ -62,12 +68,12 @@ const StandeeWrapper: React.FC<StandeeWrapperProps> = ({
         position: "absolute",
         left,
         top,
-        zIndex: isFocused ? 38 : 32,
+        zIndex: focusWeight > 0.3 ? 38 : 32,
         opacity,
         pointerEvents: "none",
       }}
     >
-      {/* Warm spotlight halo on the page beneath the featured standee during its close-up */}
+      {/* Smooth warm spotlight halo on the page beneath the featured standee */}
       {glowOpacity > 0.01 && (
         <div
           style={{
@@ -78,7 +84,8 @@ const StandeeWrapper: React.FC<StandeeWrapperProps> = ({
             height: 36,
             marginLeft: -(shadowWidth + 56) / 2,
             borderRadius: "50%",
-            background: `radial-gradient(ellipse at center, rgba(255, 224, 140, 0.75) 0%, rgba(255, 210, 110, 0) 72%)`,
+            background:
+              "radial-gradient(ellipse at center, rgba(255, 224, 140, 0.78) 0%, rgba(255, 210, 110, 0) 72%)",
             opacity: glowOpacity,
           }}
         />
@@ -100,14 +107,16 @@ const StandeeWrapper: React.FC<StandeeWrapperProps> = ({
         }}
       />
 
-      {/* Die-cut paper standee with cream paper outline */}
+      {/* Die-cut paper standee with continuous silky 60fps life */}
       <div
         style={{
           transformOrigin: "50% 100%",
-          transform: `translateY(${floatY}px) scale(${focusPulse}) perspective(800px) rotateX(${rotateX}deg)`,
-          filter: isFocused
-            ? "drop-shadow(0 0 2.5px #fffaf0) drop-shadow(0 0 12px rgba(255,222,140,0.55)) drop-shadow(0 8px 10px rgba(0,0,0,0.35))"
-            : "drop-shadow(0 0 2px #f5efe0) drop-shadow(0 0 2px #f5efe0) drop-shadow(0 6px 8px rgba(0,0,0,0.32))",
+          transform: `translate3d(0, ${floatY}px, 0) scale(${gentleBreath}) rotate(${sway}deg) perspective(800px) rotateX(${rotateX}deg)`,
+          filter:
+            focusWeight > 0.1
+              ? `drop-shadow(0 0 2.5px #fffaf0) drop-shadow(0 0 ${12 * focusWeight}px rgba(255,222,140,${0.55 * focusWeight})) drop-shadow(0 8px 10px rgba(0,0,0,0.34))`
+              : "drop-shadow(0 0 2px #f5efe0) drop-shadow(0 0 2px #f5efe0) drop-shadow(0 6px 8px rgba(0,0,0,0.32))",
+          willChange: "transform",
         }}
       >
         {children}
@@ -120,7 +129,7 @@ export const PopupStandees: React.FC = () => {
   return (
     <>
       {/* 1. Bamboo Raft & Lantern Fisherman — 桂林山水 */}
-      <StandeeWrapper shotIndex={0} left={168} top={596} shadowWidth={94}>
+      <StandeeWrapper shotIndex={0} left={168} top={596} shadowWidth={94} floatAmp={1.8} swayDeg={1.4}>
         <svg width="108" height="86" viewBox="0 0 108 86">
           <rect x="8" y="66" width="92" height="12" rx="6" fill="#d9a652" stroke="#f5efe0" strokeWidth="3" />
           <line x1="16" y1="72" x2="92" y2="72" stroke="#9e6d2b" strokeWidth="2.5" />
@@ -134,7 +143,7 @@ export const PopupStandees: React.FC = () => {
       </StandeeWrapper>
 
       {/* 2. Multi-Tiered Chinese Pagoda / Watchtower — 万里长城 */}
-      <StandeeWrapper shotIndex={1} left={316} top={554} shadowWidth={74}>
+      <StandeeWrapper shotIndex={1} left={316} top={554} shadowWidth={74} floatAmp={0.8}>
         <svg width="88" height="128" viewBox="0 0 88 128">
           <rect x="20" y="110" width="48" height="12" fill="#e5d7b8" stroke="#9e8b6a" strokeWidth="1.5" />
           <rect x="26" y="88" width="36" height="22" fill="#f3ebd8" />
@@ -150,7 +159,7 @@ export const PopupStandees: React.FC = () => {
       </StandeeWrapper>
 
       {/* 3. Vermilion Jiangnan Arch Bridge — 西湖断桥 */}
-      <StandeeWrapper shotIndex={2} left={462} top={604} shadowWidth={128}>
+      <StandeeWrapper shotIndex={2} left={462} top={604} shadowWidth={128} floatAmp={0.6}>
         <svg width="144" height="82" viewBox="0 0 144 82">
           <rect x="8" y="68" width="128" height="8" rx="4" fill="#2c8480" opacity="0.85" />
           <path
@@ -181,7 +190,7 @@ export const PopupStandees: React.FC = () => {
       </StandeeWrapper>
 
       {/* 4. Gliding Red-Crowned Paper Crane — 江南水乡 */}
-      <StandeeWrapper shotIndex={3} left={654} top={566} shadowWidth={64} floatAmp={5}>
+      <StandeeWrapper shotIndex={3} left={654} top={566} shadowWidth={64} floatAmp={5.5} swayDeg={2.2}>
         <svg width="102" height="92" viewBox="0 0 102 92">
           <line x1="50" y1="62" x2="50" y2="88" stroke="#c8bc9e" strokeWidth="2.5" />
           <path d="M 48 44 Q 68 12 94 22 Q 76 42 54 48 Z" fill="#e6dec8" />
@@ -196,7 +205,7 @@ export const PopupStandees: React.FC = () => {
       </StandeeWrapper>
 
       {/* 5. Traveler with Oil-Paper Umbrella — 雪域圣山 */}
-      <StandeeWrapper shotIndex={4} left={812} top={552} shadowWidth={58}>
+      <StandeeWrapper shotIndex={4} left={812} top={552} shadowWidth={58} floatAmp={1.2} swayDeg={1.5}>
         <svg width="82" height="128" viewBox="0 0 82 128">
           <path
             d="M 10 42 Q 42 10 74 42 Z"
