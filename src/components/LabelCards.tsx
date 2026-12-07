@@ -1,6 +1,6 @@
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { BOOK_TABS, COLORS, FONT_SERIF, TabItem, TIMELINE } from "../theme";
+import { BOOK_TABS, CLOSEUP_SHOTS, COLORS, FONT_SERIF, TabItem, TIMELINE } from "../theme";
 
 const TabIcon: React.FC<{ icon: TabItem["icon"]; color: string }> = ({
   icon,
@@ -89,10 +89,14 @@ export const LabelCards: React.FC = () => {
     >
       {BOOK_TABS.map((tab, idx) => {
         const pop = spring({
-          frame: frame - (TIMELINE.tabsPopStart + idx * 7),
+          frame: frame - (TIMELINE.tabsPopStart + idx * 6),
           fps,
           config: { damping: 13, stiffness: 135 },
         });
+        const shot = CLOSEUP_SHOTS[idx];
+        const isActive = frame >= shot.start && frame < shot.end;
+        const liftY = isActive ? -10 : 0;
+        const cardScale = isActive ? 1.07 : 1;
         const rotateX = interpolate(pop, [0, 1], [85, 0]);
         const opacity = interpolate(pop, [0, 0.25], [0, 1], {
           extrapolateLeft: "clamp",
@@ -108,8 +112,9 @@ export const LabelCards: React.FC = () => {
               backgroundColor: COLORS.paperCream,
               borderTop: `5px solid ${tab.color}`,
               borderRadius: 3,
-              boxShadow:
-                "0 12px 22px rgba(0,0,0,0.52), inset 0 -2px 0 rgba(0,0,0,0.08)",
+              boxShadow: isActive
+                ? `0 14px 28px rgba(0,0,0,0.62), 0 0 0 2.5px ${tab.color}, 0 0 18px rgba(255,222,140,0.45)`
+                : "0 12px 22px rgba(0,0,0,0.52), inset 0 -2px 0 rgba(0,0,0,0.08)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -117,7 +122,7 @@ export const LabelCards: React.FC = () => {
               padding: "0 10px",
               boxSizing: "border-box",
               transformOrigin: "50% 100%",
-              transform: `translateY(${yOffsets[idx]}px) perspective(700px) rotateX(${rotateX}deg) rotate(${angles[idx]}deg)`,
+              transform: `translateY(${yOffsets[idx] + liftY}px) scale(${cardScale}) perspective(700px) rotateX(${rotateX}deg) rotate(${angles[idx]}deg)`,
               opacity,
             }}
           >

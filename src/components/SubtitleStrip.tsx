@@ -31,7 +31,7 @@ export const SubtitleStrip: React.FC = () => {
         position: "absolute",
         left: 0,
         right: 0,
-        bottom: 58,
+        bottom: 34,
         display: "flex",
         justifyContent: "center",
         alignItems: "center",

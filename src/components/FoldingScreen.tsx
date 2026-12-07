@@ -238,12 +238,12 @@ export const FoldingScreen: React.FC = () => {
     >
       {PANELS.map((panel, idx) => {
         const artProgress = spring({
-          frame: frame - (TIMELINE.screenArtStart + idx * 24),
+          frame: frame - (TIMELINE.screenArtStart + idx * 7),
           fps,
-          config: { damping: 16, stiffness: 120 },
+          config: { damping: 16, stiffness: 135 },
         });
         const tagPop = spring({
-          frame: frame - (TIMELINE.screenArtStart + idx * 24 + 8),
+          frame: frame - (TIMELINE.screenArtStart + idx * 7 + 4),
           fps,
           config: { damping: 13, stiffness: 150 },
         });

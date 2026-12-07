@@ -1,12 +1,14 @@
 import React from "react";
 import {
   AbsoluteFill,
+  Easing,
   interpolate,
   spring,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
 import { BookCover } from "./components/BookCover";
+import { CloseupCallout } from "./components/CloseupCallout";
 import { FoldingScreen } from "./components/FoldingScreen";
 import { LabelCards } from "./components/LabelCards";
 import { LandscapeBackdrop } from "./components/LandscapeBackdrop";
@@ -14,7 +16,106 @@ import { PopupStandees } from "./components/PopupStandees";
 import { SealStamp } from "./components/SealStamp";
 import { SubtitleStrip } from "./components/SubtitleStrip";
 import { WoodTableBackdrop } from "./components/WoodTableBackdrop";
-import { COLORS, FONT_SERIF, TIMELINE, TOTAL_FRAMES } from "./theme";
+import {
+  CLOSEUP_SHOTS,
+  COLORS,
+  FONT_SERIF,
+  TIMELINE,
+  TOTAL_FRAMES,
+} from "./theme";
+
+interface CameraPose {
+  scale: number;
+  tx: number;
+  ty: number;
+}
+
+const getCameraPose = (frame: number): CameraPose => {
+  const ease = Easing.inOut(Easing.cubic);
+  const transitionFrames = 22;
+
+  // Wide establishing pose (closed book -> open book)
+  if (frame < CLOSEUP_SHOTS[0].start) {
+    const scale = interpolate(frame, [0, 78, 130, 165], [0.98, 1.01, 1.0, 1.01], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    });
+    const ty = interpolate(frame, [0, 78, 130], [26, 20, -4], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    });
+    return { scale, tx: 0, ty };
+  }
+
+  // 5 sequential close-up shots with smooth cubic pan/zoom + gentle cinematic push-in
+  for (let i = 0; i < CLOSEUP_SHOTS.length; i++) {
+    const shot = CLOSEUP_SHOTS[i];
+    if (frame >= shot.start && frame < shot.end) {
+      const prev: CameraPose =
+        i === 0
+          ? { scale: 1.01, tx: 0, ty: -4 }
+          : {
+              scale: CLOSEUP_SHOTS[i - 1].scale + 0.04,
+              tx: CLOSEUP_SHOTS[i - 1].tx,
+              ty: CLOSEUP_SHOTS[i - 1].ty,
+            };
+
+      const t = interpolate(
+        frame,
+        [shot.start, shot.start + transitionFrames],
+        [0, 1],
+        {
+          easing: ease,
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+        }
+      );
+
+      // Gentle slow dolly-in while holding on the close-up subject
+      const holdDrift = interpolate(
+        frame,
+        [shot.start + transitionFrames, shot.end],
+        [0, 0.04],
+        { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+      );
+
+      return {
+        scale: prev.scale + (shot.scale - prev.scale) * t + holdDrift,
+        tx: prev.tx + (shot.tx - prev.tx) * t,
+        ty: prev.ty + (shot.ty - prev.ty) * t,
+      };
+    }
+  }
+
+  // Finale pull-back from shot 5 to full wide panoramic view
+  const lastShot = CLOSEUP_SHOTS[CLOSEUP_SHOTS.length - 1];
+  const pullBackT = interpolate(
+    frame,
+    [TIMELINE.finaleStart, TIMELINE.finaleStart + 32],
+    [0, 1],
+    {
+      easing: ease,
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    }
+  );
+  const endSettle = interpolate(
+    frame,
+    [TIMELINE.finaleStart + 32, TOTAL_FRAMES],
+    [0, -0.02],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
+
+  return {
+    scale:
+      lastShot.scale +
+      0.04 +
+      (1.0 - (lastShot.scale + 0.04)) * pullBackT +
+      endSettle,
+    tx: lastShot.tx * (1 - pullBackT),
+    ty: lastShot.ty * (1 - pullBackT),
+  };
+};
 
 export const ChinaLandscapePopup: React.FC = () => {
   const frame = useCurrentFrame();
@@ -24,50 +125,61 @@ export const ChinaLandscapePopup: React.FC = () => {
   const openProgress = spring({
     frame: frame - TIMELINE.bookOpenStart,
     fps,
-    config: { damping: 18, stiffness: 65, mass: 1.1 },
+    config: { damping: 18, stiffness: 68, mass: 1.05 },
   });
 
-  // Subtle camera choreography: gentle zoom-in during diorama assembly, majestic pull-back in finale
-  const cameraScale = interpolate(
-    frame,
-    [0, 95, 220, 420, 585, 680, TOTAL_FRAMES],
-    [0.98, 1.02, 1.0, 1.04, 1.05, 0.99, 0.98],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-  const cameraY = interpolate(
-    frame,
-    [0, 95, 160, 585, 680],
-    [26, 18, -6, -12, 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
+  const { scale: cameraScale, tx: cameraX, ty: cameraY } = getCameraPose(frame);
 
-  // Subtle top editorial title badge visible once book opens
-  const headerOpacity = interpolate(
+  // Subtle top editorial title badge visible in wide shots; fades out during close-ups so callout card owns top band
+  const headerBaseOpacity = interpolate(
     frame,
-    [TIMELINE.bookOpenStart + 25, TIMELINE.bookOpenStart + 55],
+    [TIMELINE.bookOpenStart + 18, TIMELINE.bookOpenStart + 42],
     [0, 1],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
+  const closeupHeaderHide = interpolate(
+    frame,
+    [
+      CLOSEUP_SHOTS[0].start,
+      CLOSEUP_SHOTS[0].start + 14,
+      CLOSEUP_SHOTS[CLOSEUP_SHOTS.length - 1].end - 6,
+      CLOSEUP_SHOTS[CLOSEUP_SHOTS.length - 1].end + 14,
+    ],
+    [1, 0, 0, 1],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
+  const headerOpacity = headerBaseOpacity * closeupHeaderHide;
 
   // Finale warm golden light sweep across the book
   const sweepX = interpolate(
     frame,
-    [TIMELINE.finaleStart, TIMELINE.finaleStart + 85],
+    [TIMELINE.finaleStart + 18, TIMELINE.finaleStart + 100],
     [-400, 1480],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
   const sweepOpacity = interpolate(
     frame,
-    [TIMELINE.finaleStart, TIMELINE.finaleStart + 25, TIMELINE.finaleStart + 85],
+    [
+      TIMELINE.finaleStart + 18,
+      TIMELINE.finaleStart + 45,
+      TIMELINE.finaleStart + 100,
+    ],
     [0, 0.28, 0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
-  // Clean fade in / gentle end vignette
-  const introFade = interpolate(frame, [0, 18], [0, 1], {
+  const introFade = interpolate(frame, [0, 16], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
+
+  // Subtle theatrical vignette deepens slightly during close-ups to pull eye to subject
+  const closeupVignette = interpolate(
+    cameraScale,
+    [1.05, 1.6],
+    [0, 0.36],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
 
   return (
     <AbsoluteFill
@@ -79,6 +191,92 @@ export const ChinaLandscapePopup: React.FC = () => {
     >
       {/* Warm spotlighted wooden tabletop */}
       <WoodTableBackdrop />
+
+      {/* Main 3D pop-up book stage with 5-stop close-up camera choreography */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          transform: `scale(${cameraScale}) translate3d(${cameraX}px, ${cameraY}px, 0)`,
+          transformOrigin: "50% 50%",
+        }}
+      >
+        {/* Open book base (flat cream paper spread lying on the desk in perspective) */}
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: 508,
+            width: 760,
+            height: 295,
+            marginLeft: -380,
+            transformOrigin: "50% 0%",
+            transform: "perspective(1150px) rotateX(40deg)",
+            backgroundColor: COLORS.coverTealDark,
+            padding: "8px 12px 14px",
+            boxSizing: "border-box",
+            borderRadius: "2px 2px 8px 8px",
+            boxShadow: "0 30px 55px rgba(0,0,0,0.72), 0 10px 0 #051b22",
+            zIndex: 8,
+          }}
+        >
+          {/* Cream cotton paper page */}
+          <div
+            style={{
+              width: "100%",
+              height: "100%",
+              background: `linear-gradient(180deg, #dfd4ba 0%, ${COLORS.paperCream} 18%, #efe6d1 100%)`,
+              borderRadius: 2,
+              boxShadow: "inset 0 10px 22px rgba(45,30,12,0.16)",
+              position: "relative",
+            }}
+          >
+            {/* Subtle page crease / rolled spine along the hinge */}
+            <div
+              style={{
+                position: "absolute",
+                top: -4,
+                left: 0,
+                right: 0,
+                height: 12,
+                background:
+                  "linear-gradient(180deg, #cfc2a4 0%, #f5efe0 45%, #bfb090 100%)",
+                boxShadow: "0 3px 8px rgba(0,0,0,0.25)",
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Upright back wall illustrated Chinese landscape diorama */}
+        <LandscapeBackdrop openProgress={openProgress} />
+
+        {/* Closed hardcover book & flanking cards */}
+        <BookCover openProgress={openProgress} />
+
+        {/* 4-panel zigzag accordion folding screen (Four Seasons of China) */}
+        <FoldingScreen />
+
+        {/* 5 foreground die-cut paper standees popping up during each close-up */}
+        <PopupStandees />
+
+        {/* 5 angled paper label cards along the front edge */}
+        <LabelCards />
+      </div>
+
+      {/* Depth-of-field radial vignette during close-up shots */}
+      {closeupVignette > 0.01 && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background:
+              "radial-gradient(circle at 50% 54%, transparent 38%, rgba(8, 5, 2, 0.85) 100%)",
+            opacity: closeupVignette,
+            pointerEvents: "none",
+            zIndex: 48,
+          }}
+        />
+      )}
 
       {/* Top subtle editorial title header */}
       <div
@@ -117,77 +315,8 @@ export const ChinaLandscapePopup: React.FC = () => {
         />
       </div>
 
-      {/* Main 3D pop-up book stage */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          transform: `translateY(${cameraY}px) scale(${cameraScale})`,
-          transformOrigin: "50% 54%",
-        }}
-      >
-        {/* Open book base (flat cream paper spread lying on the desk in perspective) */}
-        <div
-          style={{
-            position: "absolute",
-            left: "50%",
-            top: 508,
-            width: 760,
-            height: 295,
-            marginLeft: -380,
-            transformOrigin: "50% 0%",
-            transform: "perspective(1150px) rotateX(40deg)",
-            backgroundColor: COLORS.coverTealDark,
-            padding: "8px 12px 14px",
-            boxSizing: "border-box",
-            borderRadius: "2px 2px 8px 8px",
-            boxShadow:
-              "0 30px 55px rgba(0,0,0,0.72), 0 10px 0 #051b22",
-            zIndex: 8,
-          }}
-        >
-          {/* Cream cotton paper page */}
-          <div
-            style={{
-              width: "100%",
-              height: "100%",
-              background: `linear-gradient(180deg, #dfd4ba 0%, ${COLORS.paperCream} 18%, #efe6d1 100%)`,
-              borderRadius: 2,
-              boxShadow: "inset 0 10px 22px rgba(45,30,12,0.16)",
-              position: "relative",
-            }}
-          >
-            {/* Subtle page crease / rolled spine along the hinge */}
-            <div
-              style={{
-                position: "absolute",
-                top: -4,
-                left: 0,
-                right: 0,
-                height: 12,
-                background:
-                  "linear-gradient(180deg, #cfc2a4 0%, #f5efe0 45%, #bfb090 100%)",
-                boxShadow: "0 3px 8px rgba(0,0,0,0.25)",
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Upright back wall illustrated Chinese landscape diorama */}
-        <LandscapeBackdrop openProgress={openProgress} />
-
-        {/* Closed hardcover book & flanking cards (lifts up and transitions cleanly into open book) */}
-        <BookCover openProgress={openProgress} />
-
-        {/* 4-panel zigzag accordion folding screen (Four Seasons of China) */}
-        <FoldingScreen />
-
-        {/* 5 foreground die-cut paper standees popping up sequentially */}
-        <PopupStandees />
-
-        {/* 5 angled paper label cards along the front edge */}
-        <LabelCards />
-      </div>
+      {/* Close-up advantage paper callout card */}
+      <CloseupCallout />
 
       {/* Finale warm golden light sweep */}
       {sweepOpacity > 0.005 && (

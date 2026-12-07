@@ -1,6 +1,6 @@
 # 山河立体志 · 大美中国 (China Landscape Pop-Up Book)
 
-A **1080×1080** (24 seconds, 30 fps) Chinese landscape promotional short video built with [Remotion](https://www.remotion.dev/), inspired by tactile 3D paper-craft pop-up book animations.
+A **1080×1080** (27 seconds, 30 fps) Chinese landscape promotional short video built with [Remotion](https://www.remotion.dev/), inspired by tactile 3D paper-craft pop-up book animations, featuring sequential close-up camera shots highlighting each scenic landmark.
 
 ## Visual Highlights
 
@@ -9,6 +9,7 @@ A **1080×1080** (24 seconds, 30 fps) Chinese landscape promotional short video 
 - **Layered Paper-Cut Backdrop**: Celadon-to-dawn sky, glowing paper-cut moon with river reflections, misty Guilin karst peaks, Jiangnan lakeside village, sweeping lantern beam from a cliffside pavilion (`望江亭`), and layered turquoise waves.
 - **Four-Season Accordion Folding Screen (`四折屏风`)**: Zigzag 3D fold-out panels showcasing **春·桂林**, **夏·西湖**, **秋·长城**, and **冬·雪域** with dark-blue top style tags (`青绿` / `烟雨` / `金秋` / `日照`).
 - **Foreground 3D Die-Cut Paper Standees**: Bamboo raft & lantern fisherman, multi-tiered Chinese pagoda, vermilion Jiangnan arch bridge, gliding red-crowned paper crane, and a traveler with an oil-paper umbrella — each popping up with spring physics and grounded shadows.
+- **5 Sequential Close-Up Showcase Shots**: After the book opens, a smooth eased 2.5D camera pushes in and pans across all five scenic highlights (**桂林山水**, **万里长城**, **西湖断桥**, **江南水乡**, **雪域圣山**), popping up each die-cut standee with a warm spotlight halo, highlighted front label card, and floating advantage callout card (`CloseupCallout.tsx`).
 - **Hand-Cut Paper Subtitles & Seal Stamp**: Irregular cream paper subtitle strips at the bottom and a vermilion `大美中国` seal stamp in the finale.
 
 ## Quick Start
