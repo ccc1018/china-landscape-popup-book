@@ -14,6 +14,7 @@ import { LabelCards } from "./components/LabelCards";
 import { LandscapeBackdrop } from "./components/LandscapeBackdrop";
 import { PopupStandees } from "./components/PopupStandees";
 import { SealStamp } from "./components/SealStamp";
+import { Soundtrack } from "./components/Soundtrack";
 import { SubtitleStrip } from "./components/SubtitleStrip";
 import { WoodTableBackdrop } from "./components/WoodTableBackdrop";
 import {
@@ -227,6 +228,9 @@ export const ChinaLandscapePopup: React.FC = () => {
     >
       {/* Warm spotlighted wooden tabletop */}
       <WoodTableBackdrop />
+
+      {/* Synced CC0 guzheng BGM & tactile paper-craft Foley */}
+      <Soundtrack />
 
       {/* Main 3D pop-up book stage with silky 60fps close-up camera choreography */}
       <div

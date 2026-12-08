@@ -69,6 +69,8 @@ export interface CloseupShot {
   badgeTop: number;
   /** Frame when this item's foreground standee pops up */
   standeePopFrame: number;
+  /** Relative path under public/ for the real scenic video clip */
+  videoSrc: string;
 }
 
 export const CLOSEUP_SHOTS: CloseupShot[] = [
@@ -87,6 +89,7 @@ export const CLOSEUP_SHOTS: CloseupShot[] = [
     badgeLeft: 66,
     badgeTop: 60,
     standeePopFrame: sec(5.8),
+    videoSrc: "video/guilin.mp4",
   },
   {
     index: 1,
@@ -103,6 +106,7 @@ export const CLOSEUP_SHOTS: CloseupShot[] = [
     badgeLeft: 538,
     badgeTop: 60,
     standeePopFrame: sec(9.3),
+    videoSrc: "video/greatwall.mp4",
   },
   {
     index: 2,
@@ -119,6 +123,7 @@ export const CLOSEUP_SHOTS: CloseupShot[] = [
     badgeLeft: 300,
     badgeTop: 56,
     standeePopFrame: sec(12.8),
+    videoSrc: "video/westlake.mp4",
   },
   {
     index: 3,
@@ -135,6 +140,7 @@ export const CLOSEUP_SHOTS: CloseupShot[] = [
     badgeLeft: 66,
     badgeTop: 60,
     standeePopFrame: sec(16.3),
+    videoSrc: "video/jiangnan.mp4",
   },
   {
     index: 4,
@@ -151,6 +157,7 @@ export const CLOSEUP_SHOTS: CloseupShot[] = [
     badgeLeft: 538,
     badgeTop: 60,
     standeePopFrame: sec(19.8),
+    videoSrc: "video/snowpeak.mp4",
   },
 ];
 
